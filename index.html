@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🫐 VintageCafe シフト管理 ―「約束」</title>
+<meta property="og:title" content="🫐 VintageCafe シフト管理">
+<meta property="og:description" content="謎解きRPイベント「約束」シフト">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://incomparable-fox-4f7d3b.netlify.app">
+<meta property="theme-color" content="#7a5c3a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #faf8f5; --bg2: #f3f0eb; --bg3: #eae6df;
+    --border: rgba(100,80,50,0.15); --border2: rgba(100,80,50,0.3);
+    --text: #2c2318; --text2: #6b5c47; --text3: #a08060;
+    --accent: #7a5c3a; --accent-bg: #f0e8dc;
+    --radius: 10px; --radius-lg: 14px;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Noto Sans JP', sans-serif; min-height: 100vh; padding-bottom: 3rem; }
+  header { background: var(--bg); border-bottom: 1px solid var(--border2); padding: 1.25rem 1.5rem 1rem; position: sticky; top: 0; z-index: 10; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+  header h1 { font-family: 'Noto Serif JP', serif; font-size: 18px; font-weight: 500; color: var(--text); letter-spacing: 0.05em; }
+  header p { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .sync-badge { font-size: 11px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border2); white-space: nowrap; flex-shrink: 0; }
+  .sync-badge.connected { background: #e6f4ea; color: #276749; border-color: #a8d5b5; }
+  .sync-badge.disconnected { background: #fdf0ee; color: #9b2c2c; border-color: #f5b8b2; }
+  .sync-badge.loading { background: var(--bg2); color: var(--text3); }
+  main { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; }
+  .section-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; }
+  .testplay-card { background: #fff; border: 1px dashed var(--border2); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; }
+  .section-label { font-size: 11px; font-weight: 500; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+  .staff-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .staff-row input { flex: 1; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--border2); background: var(--bg); color: var(--text); font-size: 14px; font-family: inherit; outline: none; }
+  .staff-row input:focus { border-color: var(--accent); }
+  .staff-row button { padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--border2); background: var(--bg2); color: var(--text); font-size: 14px; font-family: inherit; cursor: pointer; white-space: nowrap; }
+  .staff-row button:hover { background: var(--bg3); }
+  .staff-tags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; }
+  .staff-tag { display: inline-flex; align-items: center; gap: 5px; background: var(--accent-bg); border: 1px solid var(--border2); border-radius: 99px; padding: 3px 10px 3px 8px; font-size: 13px; color: var(--accent); }
+  .staff-tag .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .staff-tag .rm { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 15px; padding: 0; line-height: 1; margin-left: 2px; }
+  .staff-tag .rm:hover { color: var(--text); }
+  .empty-hint { font-size: 12px; color: var(--text3); padding: 4px 0; }
+  .roles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+  .role-chip { display: flex; align-items: flex-start; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; font-size: 12px; }
+  .role-num { font-family: 'Noto Serif JP', serif; font-size: 15px; color: var(--accent); line-height: 1.2; flex-shrink: 0; }
+  .role-info .role-name { font-weight: 500; color: var(--text); font-size: 12px; }
+  .role-info .role-desc { color: var(--text3); font-size: 11px; margin-top: 2px; line-height: 1.5; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; }
+  thead th { background: var(--bg2); color: var(--text2); font-weight: 500; font-size: 12px; padding: 9px 10px; border: 1px solid var(--border2); text-align: center; white-space: nowrap; }
+  thead th.date-th { background: var(--bg3); min-width: 80px; }
+  thead th.slot-th { min-width: 160px; }
+  td { border: 1px solid var(--border); vertical-align: top; }
+  td.date-cell { background: var(--bg2); text-align: center; font-size: 12px; font-weight: 500; color: var(--text2); padding: 8px 6px; white-space: nowrap; }
+  td.date-cell.testplay { background: #f5f0e8; color: var(--accent); font-style: italic; }
+  td.slot-cell { background: #fff; padding: 6px; }
+  .role-slot { display: flex; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 3px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; min-height: 30px; transition: background 0.1s; }
+  .role-slot:hover { background: var(--bg3); }
+  .role-slot:last-child { margin-bottom: 0; }
+  .role-slot .role-label { font-size: 11px; color: var(--text3); min-width: 72px; line-height: 1.3; flex-shrink: 0; }
+  .role-slot .assigned-name { font-size: 12px; flex: 1; display: flex; align-items: center; gap: 4px; }
+  .assigned-name .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .role-slot .plus-hint { font-size: 11px; color: var(--border2); }
+  .tp-note { font-size: 11px; color: var(--text3); margin-bottom: 12px; }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(44,35,24,0.35); z-index: 200; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: 1.5rem; min-width: 260px; max-width: 340px; width: 90vw; }
+  .modal h3 { font-family: 'Noto Serif JP', serif; font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .modal .modal-sub { font-size: 12px; color: var(--text3); margin-bottom: 14px; }
+  .modal-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; max-height: 250px; overflow-y: auto; }
+  .modal-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; font-size: 13px; color: var(--text); background: var(--bg); font-family: inherit; text-align: left; width: 100%; }
+  .modal-item:hover { background: var(--bg2); }
+  .modal-item.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  .modal-item .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .modal-none { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px dashed var(--border2); border-radius: var(--radius); cursor: pointer; font-size: 13px; color: var(--text3); background: #fff; font-family: inherit; text-align: left; width: 100%; margin-bottom: 5px; }
+  .modal-none:hover { background: var(--bg); }
+  .modal-close { width: 100%; padding: 8px; border: 1px solid var(--border2); border-radius: var(--radius); background: var(--bg2); color: var(--text2); font-size: 13px; font-family: inherit; cursor: pointer; }
+  .modal-close:hover { background: var(--bg3); }
+  .reset-btn { padding: 9px 20px; border: 1px solid var(--border2); border-radius: var(--radius); background: #fff; color: var(--text2); font-size: 13px; font-family: inherit; cursor: pointer; }
+  .reset-btn:hover { background: var(--bg2); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🫐 VintageCafe シフト管理</h1>
+    <p>謎解きRPイベント「約束」 ― 6/15（月）〜 6/21（日）</p>
+  </div>
+  <span class="sync-badge loading" id="syncBadge">接続中...</span>
+</header>
+
+<main>
+  <div class="section-card">
+    <p class="section-label">スタッフ登録</p>
+    <div class="staff-row">
+      <input type="text" id="staffInput" placeholder="名前を入力..." maxlength="20" />
+      <button onclick="addStaff()">＋ 追加</button>
+    </div>
+    <div class="staff-tags" id="staffTags">
+      <span class="empty-hint">スタッフを追加してください</span>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <p class="section-label">役一覧</p>
+    <div class="roles-grid">
+      <div class="role-chip"><span class="role-num">①</span><div class="role-info"><div class="role-name">店員 A（Cafe）</div><div class="role-desc">毎年見ている。事情を少し知っている。</div></div></div>
+      <div class="role-chip"><span class="role-num">②</span><div class="role-info"><div class="role-name">店員 B（Cafe）</div><div class="role-desc">毎年見ている。事情は知らない。</div></div></div>
+      <div class="role-chip"><span class="role-num">③</span><div class="role-info"><div class="role-name">猫カフェ店員</div><div class="role-desc">昨日、たまたま居合わせた。</div></div></div>
+      <div class="role-chip"><span class="role-num">④</span><div class="role-info"><div class="role-name">NPC1（遊園地）</div><div class="role-desc">昨日、遊園地で遊んでた一般人。</div></div></div>
+      <div class="role-chip"><span class="role-num">⑤</span><div class="role-info"><div class="role-name">精神科医</div><div class="role-desc">ふたりの担当医。</div></div></div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <p class="section-label">シフト表</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th class="date-th">日付</th>
+          <th class="slot-th">21:30 〜 24:00</th>
+          <th class="slot-th">24:00 〜 26:30</th>
+        </tr></thead>
+        <tbody id="shiftBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="testplay-card">
+    <p class="section-label">🔖 テストプレイ用シフト表</p>
+    <p class="tp-note">5/26（火）21:00 スタート</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th class="date-th">日付</th>
+          <th class="slot-th">21:00 〜 23:00</th>
+        </tr></thead>
+        <tbody id="tpBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <button class="reset-btn" onclick="clearAll()">🗑 全シフトをリセット</button>
+</main>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <p class="modal-sub" id="modalSub"></p>
+    <div class="modal-list">
+      <button class="modal-none" onclick="assignStaff(null)">― 未割り当てにする</button>
+      <div id="modalItems"></div>
+    </div>
+    <button class="modal-close" onclick="closeModal()">閉じる</button>
+  </div>
+</div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyADZ0TBy_LPdPa5XTB1REkh6YTZ98Wzj-M",
+  authDomain: "vintagecafe-shift.firebaseapp.com",
+  databaseURL: "https://vintagecafe-shift-default-rtdb.firebaseio.com",
+  projectId: "vintagecafe-shift",
+  storageBucket: "vintagecafe-shift.firebasestorage.app",
+  messagingSenderId: "968742094761",
+  appId: "1:968742094761:web:6f1e9f70010ecd83e326b8"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const DATES = ['6/15 (月)','6/16 (火)','6/17 (水)','6/18 (木)','6/19 (金)','6/20 (土)','6/21 (日)'];
+const SLOTS = ['21:30～24:00','24:00～26:30'];
+const TP_SLOTS = ['21:00〜23:00'];
+const ROLES = [
+  { id:'A', label:'① 店員A (Cafe)' },
+  { id:'B', label:'② 店員B (Cafe)' },
+  { id:'C', label:'③ 猫カフェ店員' },
+  { id:'D', label:'④ NPC1 (遊園地)' },
+  { id:'E', label:'⑤ 精神科医' }
+];
+const COLORS = ['#C05621','#2C7A7B','#553C9A','#276749','#C53030','#2B6CB0','#744210','#285E61','#702459','#1A365D'];
+const TP_LABEL = '5/26 (火)';
+
+let staff = [];
+let shifts = {};
+let currentKey = null;
+
+function colorOf(idx) { return COLORS[idx % COLORS.length]; }
+
+// ── Firebase リスナー ──────────────────────
+const staffRef = ref(db, 'staff');
+const shiftsRef = ref(db, 'shifts');
+const badge = document.getElementById('syncBadge');
+
+onValue(staffRef, (snap) => {
+  staff = [];
+  if (snap.exists()) {
+    const data = snap.val();
+    // data は { 名前: idx, ... } の形
+    Object.entries(data).forEach(([name, idx]) => staff.push({ name, idx }));
+    staff.sort((a, b) => a.idx - b.idx);
+  }
+  renderStaffTags();
+  renderTable();
+  renderTp();
+});
+
+onValue(shiftsRef, (snap) => {
+  shifts = snap.exists() ? snap.val() : {};
+  renderTable();
+  renderTp();
+  badge.textContent = '● 同期中';
+  badge.className = 'sync-badge connected';
+}, (err) => {
+  badge.textContent = '接続エラー';
+  badge.className = 'sync-badge disconnected';
+});
+
+// ── スタッフ操作 ──────────────────────────
+function addStaff() {
+  const inp = document.getElementById('staffInput');
+  const name = inp.value.trim();
+  if (!name) return;
+  if (staff.find(s => s.name === name)) { inp.value = ''; return; }
+  const idx = staff.length;
+  set(ref(db, 'staff/' + name), idx);
+  inp.value = '';
+}
+document.getElementById('staffInput').addEventListener('keydown', e => { if (e.key === 'Enter') addStaff(); });
+
+function removeStaff(name) {
+  remove(ref(db, 'staff/' + name));
+  // シフトからも削除
+  const updates = {};
+  for (const k in shifts) { if (shifts[k] === name) updates[k] = null; }
+  Object.entries(updates).forEach(([k, v]) => {
+    if (v === null) remove(ref(db, 'shifts/' + k));
+  });
+}
+
+// ── 描画 ──────────────────────────────────
+function renderStaffTags() {
+  const c = document.getElementById('staffTags');
+  if (!staff.length) { c.innerHTML = '<span class="empty-hint">スタッフを追加してください</span>'; return; }
+  c.innerHTML = staff.map(s =>
+    '<span class="staff-tag">'
+    + '<span class="dot" style="background:' + colorOf(s.idx) + '"></span>'
+    + s.name
+    + '<button class="rm" onclick="removeStaff(\'' + s.name + '\')" aria-label="削除">×</button>'
+    + '</span>'
+  ).join('');
+}
+
+function makeSlotCell(prefix, di, si) {
+  let html = '<td class="slot-cell">';
+  ROLES.forEach(r => {
+    const key = prefix + '_' + di + '_' + si + '_' + r.id;
+    const assigned = shifts[key] || null;
+    const s = staff.find(x => x.name === assigned) || null;
+    html += '<div class="role-slot" onclick="openModal(\'' + key + '\')">'
+      + '<span class="role-label">' + r.label + '</span>'
+      + '<span class="assigned-name">';
+    if (s) {
+      html += '<span class="dot" style="background:' + colorOf(s.idx) + '"></span><span>' + s.name + '</span>';
+    } else {
+      html += '<span class="plus-hint">―</span>';
+    }
+    html += '</span></div>';
+  });
+  html += '</td>';
+  return html;
+}
+
+function renderTable() {
+  const tbody = document.getElementById('shiftBody');
+  tbody.innerHTML = DATES.map((d, di) =>
+    '<tr><td class="date-cell">' + d + '</td>'
+    + SLOTS.map((_, si) => makeSlotCell('m', di, si)).join('')
+    + '</tr>'
+  ).join('');
+}
+
+function renderTp() {
+  const tbody = document.getElementById('tpBody');
+  tbody.innerHTML = '<tr><td class="date-cell testplay">🔖 ' + TP_LABEL + '</td>'
+    + makeSlotCell('tp', 0, 0)
+    + '</tr>';
+}
+
+// ── モーダル ──────────────────────────────
+function openModal(key) {
+  currentKey = key;
+  const roleId = key.split('_').pop();
+  const role = ROLES.find(r => r.id === roleId);
+  document.getElementById('modalTitle').textContent = role ? role.label : '';
+  const si = parseInt(key.split('_')[2]);
+  const slotList = key.startsWith('tp_') ? TP_SLOTS : SLOTS;
+  const dateLabel = key.startsWith('tp_') ? 'テストプレイ ' : DATES[parseInt(key.split('_')[1])] + ' ';
+  document.getElementById('modalSub').textContent = dateLabel + (slotList[si] || '');
+  const current = shifts[key] || null;
+  document.getElementById('modalItems').innerHTML = staff.length
+    ? staff.map(s =>
+        '<button class="modal-item' + (s.name === current ? ' active' : '') + '" onclick="assignStaff(\'' + s.name + '\')">'
+        + '<span class="dot" style="background:' + colorOf(s.idx) + '"></span>'
+        + s.name + '</button>'
+      ).join('')
+    : '<p style="font-size:12px;color:var(--text3);padding:4px 0">先にスタッフを登録してください</p>';
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function assignStaff(name) {
+  if (!currentKey) return;
+  if (name === null) {
+    remove(ref(db, 'shifts/' + currentKey));
+  } else {
+    set(ref(db, 'shifts/' + currentKey), name);
+  }
+  closeModal();
+}
+
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('open');
+  currentKey = null;
+}
+document.getElementById('modalBg').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalBg')) closeModal();
+});
+
+function clearAll() {
+  if (!confirm('全シフトをリセットしますか？')) return;
+  remove(ref(db, 'shifts'));
+}
+
+// グローバルに公開
+window.addStaff = addStaff;
+window.removeStaff = removeStaff;
+window.openModal = openModal;
+window.assignStaff = assignStaff;
+window.closeModal = closeModal;
+window.clearAll = clearAll;
+
+renderTable();
+renderTp();
+</script>
+</body>
+</html>
